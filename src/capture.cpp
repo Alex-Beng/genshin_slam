@@ -1,4 +1,6 @@
 #include "slam/capture.h"
+#include <algorithm>
+#include <cwctype>
 
 namespace slam {
 
@@ -46,17 +48,84 @@ bool VideoFileCapture::read(cv::Mat& frame) {
 // ---------------------------------------------------------------------------
 // BitbltCapture
 // ---------------------------------------------------------------------------
+namespace {
+
+std::wstring lowerCase(std::wstring s) {
+    std::transform(s.begin(), s.end(), s.begin(),
+                   [](wchar_t c) { return (wchar_t)std::towlower(c); });
+    return s;
+}
+
+struct WindowSearch {
+    const std::wstring& needle;
+    HWND hwnd = nullptr;
+};
+
+BOOL CALLBACK findWindowProc(HWND hwnd, LPARAM lparam) {
+    auto* search = reinterpret_cast<WindowSearch*>(lparam);
+    if (!IsWindowVisible(hwnd)) return TRUE;
+
+    const int len = GetWindowTextLengthW(hwnd);
+    if (len <= 0) return TRUE;
+
+    std::wstring title((size_t)len + 1, L'\0');
+    const int got = GetWindowTextW(hwnd, title.data(), len + 1);
+    if (got <= 0) return TRUE;
+    title.resize((size_t)got);
+
+    if (lowerCase(title).find(lowerCase(search->needle)) != std::wstring::npos) {
+        search->hwnd = hwnd;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+void enableDpiAwareness() {
+    static bool attempted = false;
+    if (attempted) return;
+    attempted = true;
+
+    using SetDpiAwarenessContextFn = BOOL(WINAPI*)(HANDLE);
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    auto set_context = reinterpret_cast<SetDpiAwarenessContextFn>(
+        GetProcAddress(user32, "SetProcessDpiAwarenessContext"));
+
+    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+    HANDLE per_monitor_v2 =
+        reinterpret_cast<HANDLE>(static_cast<LONG_PTR>(-4));
+    if (set_context && set_context(per_monitor_v2)) return;
+
+    SetProcessDPIAware();
+}
+
+} // namespace
+
 BitbltCapture::BitbltCapture(const std::wstring& title, int max_w, int max_h)
     : title_(title), max_w_(max_w), max_h_(max_h) {
     source_ = Source::Bitblt;
 }
 
+BitbltCapture::~BitbltCapture() {
+    release();
+}
+
 bool BitbltCapture::findWindow() {
+    if (title_.empty()) {
+        hwnd_ = GetForegroundWindow();
+        return hwnd_ != nullptr;
+    }
+
     hwnd_ = FindWindowW(nullptr, title_.c_str());
+    if (hwnd_) return true;
+
+    WindowSearch search{title_};
+    EnumWindows(findWindowProc, reinterpret_cast<LPARAM>(&search));
+    hwnd_ = search.hwnd;
     return hwnd_ != nullptr;
 }
 
 bool BitbltCapture::init() {
+    enableDpiAwareness();
     if (!findWindow()) return false;
     return true;
 }
@@ -65,59 +134,71 @@ void BitbltCapture::release() {
     if (bmp_) { DeleteObject(bmp_); bmp_ = nullptr; }
     if (mem_dc_) { DeleteDC(mem_dc_); mem_dc_ = nullptr; }
     hwnd_ = nullptr;
+    bmp_width_ = 0;
+    bmp_height_ = 0;
+    dib_.release();
 }
 
 bool BitbltCapture::read(cv::Mat& frame) {
     if (!hwnd_ || !IsWindow(hwnd_)) {
-        if (!findWindow()) return false;
+        // Never silently switch away from a captured foreground window.
+        if (title_.empty() || !findWindow()) return false;
     }
+
+    if (IsIconic(hwnd_)) return false;
 
     RECT rc;
     if (!GetClientRect(hwnd_, &rc)) return false;
-    int cw = rc.right - rc.left;
-    int ch = rc.bottom - rc.top;
+    const int cw = rc.right - rc.left;
+    const int ch = rc.bottom - rc.top;
     if (cw <= 0 || ch <= 0) return false;
 
-    // DPI awareness for the monitor where the window is.
-    HMONITOR mon = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
-    MONITORINFOEXW mi;
-    mi.cbSize = sizeof(mi);
-    GetMonitorInfoW(mon, &mi);
-    DEVMODEW dm;
-    dm.dmSize = sizeof(dm);
-    dm.dmDriverExtra = 0;
-    EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &dm);
-    double scale_x = (double)dm.dmPelsWidth / (double)(mi.rcMonitor.right - mi.rcMonitor.left);
-    double scale_y = (double)dm.dmPelsHeight / (double)(mi.rcMonitor.bottom - mi.rcMonitor.top);
+    POINT origin{0, 0};
+    if (!ClientToScreen(hwnd_, &origin)) return false;
 
-    HDC hdc = GetDC(hwnd_);
-    if (!hdc) return false;
-    if (mem_dc_) DeleteDC(mem_dc_);
-    mem_dc_ = CreateCompatibleDC(hdc);
+    HDC screen = GetDC(nullptr);
+    if (!screen) return false;
 
-    int pw = (int)std::lround(cw * scale_x);
-    int ph = (int)std::lround(ch * scale_y);
-    if (pw <= 0 || ph <= 0) { ReleaseDC(hwnd_, hdc); return false; }
+    if (!bmp_ || !mem_dc_ || cw != bmp_width_ || ch != bmp_height_) {
+        if (bmp_) { DeleteObject(bmp_); bmp_ = nullptr; }
+        if (mem_dc_) { DeleteDC(mem_dc_); mem_dc_ = nullptr; }
 
-    if (bmp_) DeleteObject(bmp_);
-    bmp_ = CreateCompatibleBitmap(hdc, cw, ch);
+        bmp_ = CreateCompatibleBitmap(screen, cw, ch);
+        mem_dc_ = CreateCompatibleDC(screen);
+        if (!bmp_ || !mem_dc_) {
+            if (bmp_) { DeleteObject(bmp_); bmp_ = nullptr; }
+            if (mem_dc_) { DeleteDC(mem_dc_); mem_dc_ = nullptr; }
+            ReleaseDC(nullptr, screen);
+            return false;
+        }
+        bmp_width_ = cw;
+        bmp_height_ = ch;
+        dib_.create(ch, cw, CV_8UC4);
+    }
+
     HGDIOBJ old = SelectObject(mem_dc_, bmp_);
-
-    // BitBlt in physical pixels but bitmap in logical; select the window DC
-    // directly ensures the capture matches what the window draws.
-    RECT wrc;
-    GetWindowRect(hwnd_, &wrc);
-    BitBlt(mem_dc_, 0, 0, cw, ch, GetDC(GetDesktopWindow()),
-           wrc.left / 1, wrc.top / 1, SRCCOPY);
-
+    const BOOL copied = BitBlt(mem_dc_, 0, 0, cw, ch, screen,
+                               origin.x, origin.y, SRCCOPY | CAPTUREBLT);
     SelectObject(mem_dc_, old);
-    ReleaseDC(hwnd_, hdc);
+    if (!copied) {
+        ReleaseDC(nullptr, screen);
+        return false;
+    }
 
-    BITMAP bm;
-    GetObject(bmp_, sizeof(BITMAP), &bm);
-    int nCh = bm.bmBitsPixel / 8;
-    frame = cv::Mat(bm.bmHeight, bm.bmWidth, CV_MAKETYPE(CV_8U, nCh == 3 ? 3 : 4));
-    GetBitmapBits(bmp_, bm.bmHeight * bm.bmWidth * nCh, frame.data);
+    BITMAPINFO bmi{};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = cw;
+    bmi.bmiHeader.biHeight = -ch;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+
+    const int rows = GetDIBits(screen, bmp_, 0, (UINT)ch, dib_.data,
+                               &bmi, DIB_RGB_COLORS);
+    ReleaseDC(nullptr, screen);
+    if (rows != ch) return false;
+
+    cv::cvtColor(dib_, frame, cv::COLOR_BGRA2BGR);
 
     if (max_w_ > 0 && max_h_ > 0) {
         double s = std::min((double)max_w_ / frame.cols, (double)max_h_ / frame.rows);

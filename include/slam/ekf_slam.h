@@ -35,6 +35,10 @@ public:
     // between the previous and current camera frames.
     void updateMinimapOdom(const Eigen::Vector3d& delta_world, const Matrix3& R);
 
+    // Replace the full state, e.g. after a graph optimization pass.
+    // Resets the odometry reference so the next frame starts a new increment.
+    void setState(const SE3& T_cw, const SE3& T_mc, const Matrix12& P);
+
     // Reset the "previous frame" reference (e.g. after an occlusion gap).
     void resetOdomRef() { prev_pose_set_ = false; }
 

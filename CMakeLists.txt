@@ -1,44 +1,35 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.20)
 project(genshin_slam LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ============================================================
-# Third-party libraries (MinGW-built, manually linked)
+# Third-party libraries (MSYS2 UCRT64 + custom OpenCV build)
 # ============================================================
-set(SLAM_DEPS_DIR D:/Path)
+set(SLAM_DEPS_DIR "D:/Path" CACHE PATH "Root directory of SLAM dependencies")
+set(SLAM_MSYS2_PREFIX "${SLAM_DEPS_DIR}/msys64/ucrt64" CACHE PATH
+    "MSYS2 UCRT64 prefix")
+set(SOPHUS_INCLUDE_DIR "${SLAM_DEPS_DIR}/sophus" CACHE PATH
+    "Sophus repository root")
+set(OpenCV_DIR "${SLAM_DEPS_DIR}/opencv" CACHE PATH
+    "Custom OpenCV build with non-free SURF support")
 
-# Eigen3 (header-only)
-set(EIGEN_INCLUDE_DIR ${SLAM_DEPS_DIR}/Eigen3/include/eigen3)
+list(PREPEND CMAKE_PREFIX_PATH "${SLAM_MSYS2_PREFIX}")
 
-# Sophus (header-only, requires SOPHUS_USE_BASIC_LOGGING when built without fmt)
-set(SOPHUS_INCLUDE_DIR ${SLAM_DEPS_DIR}/sophus/include)
+find_package(Eigen3 CONFIG REQUIRED)
+find_package(Ceres CONFIG REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS
+    core imgproc imgcodecs features2d calib3d videoio xfeatures2d)
 
-# Ceres Solver 2.2 (static lib; cmake config is broken, link manually)
-set(CERES_INCLUDE_DIR ${SLAM_DEPS_DIR}/Ceres/include)
-set(CERES_LIB ${SLAM_DEPS_DIR}/Ceres/lib/libceres.a)
-
-# glog (Ceres dependency; consumers must define GLOG_USE_GLOG_EXPORT)
-set(GLOG_INCLUDE_DIR ${SLAM_DEPS_DIR}/glog/include)
-set(GLOG_LIB ${SLAM_DEPS_DIR}/glog/lib/libglog.dll.a)
-
-# SuiteSparse CXSparse (Ceres sparse backend)
-set(CXSPARSE_INCLUDE_DIR ${SLAM_DEPS_DIR}/SuiteSparse/include/CXSparse)
-set(CXSPARSE_LIB ${SLAM_DEPS_DIR}/SuiteSparse/lib/CXSparse/libcxsparse.dll.a)
+add_library(slam_sophus INTERFACE)
+target_include_directories(slam_sophus INTERFACE "${SOPHUS_INCLUDE_DIR}")
+target_compile_definitions(slam_sophus INTERFACE
+    SOPHUS_USE_BASIC_LOGGING=1)
 
 # ============================================================
 # Core SLAM library (no OpenCV dependency)
 # ============================================================
-include_directories(
-    ${CMAKE_SOURCE_DIR}/include
-    ${EIGEN_INCLUDE_DIR}
-    ${SOPHUS_INCLUDE_DIR}
-    ${CERES_INCLUDE_DIR}
-    ${GLOG_INCLUDE_DIR}
-    ${CXSPARSE_INCLUDE_DIR}
-)
-
 set(SLAM_SOURCES
     src/ekf_slam.cpp
     src/graph_slam.cpp
@@ -47,19 +38,13 @@ set(SLAM_SOURCES
 add_library(slam_core STATIC ${SLAM_SOURCES})
 target_include_directories(slam_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
-    ${EIGEN_INCLUDE_DIR}
-    ${SOPHUS_INCLUDE_DIR}
 )
 target_compile_definitions(slam_core PUBLIC
     SOPHUS_USE_BASIC_LOGGING=1
     GLOG_USE_GLOG_EXPORT=1
 )
 
-target_link_libraries(slam_core
-    ${CERES_LIB}
-    ${GLOG_LIB}
-    ${CXSPARSE_LIB}
-)
+target_link_libraries(slam_core PUBLIC Eigen3::Eigen Ceres::ceres slam_sophus)
 
 # ============================================================
 # Mock tests
@@ -77,9 +62,6 @@ target_compile_definitions(graph_test PRIVATE
 # ============================================================
 # VO frontend + test (needs OpenCV for video I/O / features)
 # ============================================================
-set(OpenCV_DIR ${SLAM_DEPS_DIR}/opencv)
-find_package(OpenCV REQUIRED)
-
 add_executable(vo_test src/vo_test.cpp src/vo_frontend.cpp)
 target_include_directories(vo_test PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_compile_definitions(vo_test PRIVATE
@@ -113,11 +95,15 @@ target_link_libraries(capture_test minimap_core slam_core ${OpenCV_LIBS})
 add_executable(map_test src/map_test.cpp)
 target_link_libraries(map_test minimap_core slam_core ${OpenCV_LIBS})
 
-add_executable(slam_main src/slam_main.cpp)
+add_executable(slam_main src/slam_main.cpp src/vo_frontend.cpp)
 target_include_directories(slam_main PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_compile_definitions(slam_main PRIVATE
     SOPHUS_USE_BASIC_LOGGING=1 GLOG_USE_GLOG_EXPORT=1)
-target_link_libraries(slam_main minimap_core slam_core ${OpenCV_LIBS})
+set(SLAM_MAIN_LIBS minimap_core slam_core ${OpenCV_LIBS})
+if(WIN32)
+    list(APPEND SLAM_MAIN_LIBS shell32)
+endif()
+target_link_libraries(slam_main PRIVATE ${SLAM_MAIN_LIBS})
 
 add_executable(surf_test src/surf_test.cpp)
 target_link_libraries(surf_test minimap_core slam_core ${OpenCV_LIBS})

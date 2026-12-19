@@ -6,7 +6,7 @@ using namespace slam;
 
 int main(int argc, char** argv) {
     const std::string map_path =
-        argc > 1 ? argv[1] : "C:/Users/Alex Beng/Downloads/output.png";
+        argc > 1 ? argv[1] : "output.png";
     const std::string cache_path =
         argc > 2 ? argv[2] : "bigmap_features.bin";
 

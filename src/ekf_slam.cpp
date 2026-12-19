@@ -13,6 +13,13 @@ void EKFSLAM::init(const SE3& T_cw_init, const SE3& T_mc_init,
     prev_pose_set_ = false;
 }
 
+void EKFSLAM::setState(const SE3& T_cw, const SE3& T_mc, const Matrix12& P) {
+    state_.T_cw = T_cw;
+    state_.T_mc = T_mc;
+    state_.P = P;
+    prev_pose_set_ = false;
+}
+
 double EKFSLAM::wrapAngle(double a) {
     while (a > M_PI) a -= 2.0 * M_PI;
     while (a < -M_PI) a += 2.0 * M_PI;

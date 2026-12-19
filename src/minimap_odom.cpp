@@ -92,13 +92,15 @@ MinimapOdomResult MinimapOdom::odometry(const cv::Mat& minimap) {
     }
 
     cv::Point2f off;
-    if (orbOffset(ref_, minimap, off)) {
+    const bool offset_ok = orbOffset(ref_, minimap, off);
+    if (offset_ok) {
         res.dx_px = off.x;
         res.dz_px = off.y;
     }
 
     res.dyaw = rotationAngle(minimap, ref_);
-    res.valid = true;
+    // A failed feature match must not be reported as zero motion.
+    res.valid = offset_ok;
     setReference(minimap);
     return res;
 }

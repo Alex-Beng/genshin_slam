@@ -7,7 +7,7 @@ namespace slam {
 
 // Result of minimap inter-frame odometry.
 struct MinimapOdomResult {
-    bool valid = false;
+    bool valid = false;    // false when feature matching failed
     double dx_px = 0.0;    // translation in minimap pixels (x)
     double dz_px = 0.0;    // translation in minimap pixels (z = image y)
     double dyaw = 0.0;     // rotation in radians

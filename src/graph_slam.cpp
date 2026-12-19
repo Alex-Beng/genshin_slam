@@ -179,11 +179,12 @@ void GraphSLAM::optimize(int max_iters, double /*lambda_init*/) {
     options.function_tolerance = 1e-10;
     options.gradient_tolerance = 1e-10;
     options.parameter_tolerance = 1e-12;
-    options.linear_solver_type = ceres::DENSE_QR;
+    options.linear_solver_type = ceres::SPARSE_NORMAL_CHOLESKY;
     options.minimizer_progress_to_stdout = false;
 
     ceres::Solver::Summary summary;
     ceres::Solve(options, &problem, &summary);
+    if (!summary.IsSolutionUsable()) return;
 
     // Write back
     for (size_t i = 0; i < nodes_.size(); ++i) {

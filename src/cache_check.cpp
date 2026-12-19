@@ -5,13 +5,16 @@
 
 using namespace slam;
 
-int main() {
+int main(int argc, char** argv) {
+    const std::string map_path = argc > 1 ? argv[1] : "output.png";
+    const std::string cache_path =
+        argc > 2 ? argv[2] : "bigmap_features.bin";
     MapStore store;
-    if (!store.load("C:/Users/Alex Beng/Downloads/output.png", 4.0)) return 1;
-    if (!store.loadCache("bigmap_features.bin")) {
+    if (!store.load(map_path, 4.0)) return 1;
+    if (!store.loadCache(cache_path)) {
         std::cout << "cache missing; build\n";
         store.buildFeatures(1024, 128, 800.0);
-        store.saveCache("bigmap_features.bin");
+        store.saveCache(cache_path);
     }
     int n = (int)store.keypoints().size();
     std::cout << "cache kp=" << n << " desc=" << store.descriptors().size() << "\n";

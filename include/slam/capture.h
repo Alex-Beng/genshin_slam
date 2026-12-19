@@ -69,11 +69,13 @@ private:
 };
 
 #ifdef _WIN32
-// Captures a game window via BitBlt (includes DPI-aware scaling).
-// Window is matched by exact title, or the foreground window if title empty.
+// Captures the client area of a game window via BitBlt.
+// Window title matching is exact first, then case-insensitive substring.
+// An empty title captures the current foreground window.
 class BitbltCapture : public Capture {
 public:
     explicit BitbltCapture(const std::wstring& title, int max_w = 0, int max_h = 0);
+    ~BitbltCapture() override;
     bool init() override;
     void release() override;
     bool read(cv::Mat& frame) override;
@@ -84,6 +86,9 @@ private:
     HBITMAP bmp_ = nullptr;
     HDC mem_dc_ = nullptr;
     int max_w_, max_h_;
+    int bmp_width_ = 0;
+    int bmp_height_ = 0;
+    cv::Mat dib_;
 
     bool findWindow();
     bool captureImpl(cv::Mat& frame);

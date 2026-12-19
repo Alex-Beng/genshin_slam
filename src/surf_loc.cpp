@@ -115,7 +115,9 @@ bool SurfLocator::locateImpl(const cv::Mat& minimap, const cv::Mat& search_img,
     cv::Point2d c((minimap.cols - 1) / 2.0, (minimap.rows - 1) / 2.0);
     out_pt.x = ox + c.x / sx;
     out_pt.y = oy + c.y / sy;
-    out_scale = 0.5 * (sx + sy);   // average per-axis scale (map px / min px)
+    // fitScaleOffset solves p_min = S * p_map, so its S is minimap px per
+    // map px. The public API (and odometry conversion) expects the inverse.
+    out_scale = 0.5 * (1.0 / sx + 1.0 / sy);
 
     inliers = (int)keep.size();
     score = med;

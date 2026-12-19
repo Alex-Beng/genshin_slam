@@ -6,6 +6,10 @@ build/
 *.lib
 *.dll
 *.so
+bigmap_features.bin
+output.png
+capture_minimap.png
+capture_rect.png
 .vs/
 *.user
 *.suo

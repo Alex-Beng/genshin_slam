@@ -1,16 +1,22 @@
 {
     "configurations": [
         {
-            "name": "Linux",
+            "name": "Win32",
             "includePath": [
                 "${workspaceFolder}/**",
-                "/usr/local/include/opencv4"
+                "D:/Path/msys64/ucrt64/include",
+                "D:/Path/msys64/ucrt64/include/eigen3",
+                "D:/Path/sophus",
+                "D:/Path/opencv/include"
             ],
-            "defines": [],
-            "compilerPath": "/usr/bin/gcc",
-            "cStandard": "gnu17",
-            "cppStandard": "gnu++14",
-            "intelliSenseMode": "linux-gcc-x64"
+            "defines": [
+                "SOPHUS_USE_BASIC_LOGGING=1",
+                "GLOG_USE_GLOG_EXPORT=1"
+            ],
+            "compilerPath": "D:/Path/msys64/ucrt64/bin/g++.exe",
+            "cStandard": "c17",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-gcc-x64"
         }
     ],
     "version": 4
