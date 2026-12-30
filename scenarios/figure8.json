@@ -1,0 +1,23 @@
+{
+  "name": "figure8",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "figure8",
+    "fps": 15,
+    "duration": 0.0,
+    "speed": 4.0,
+    "radius": 8.0,
+    "turns": 1.0
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0
+  },
+  "noise": {
+    "level": "none",
+    "seed": 20261229
+  },
+  "ui_enabled": true,
+  "write_videos": true
+}

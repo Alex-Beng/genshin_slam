@@ -1,0 +1,28 @@
+{
+  "name": "teleport",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "teleport",
+    "fps": 15,
+    "duration": 9.0,
+    "speed": 4.0,
+    "start_x": -14.0,
+    "start_z": -2.0,
+    "start_yaw": 1.5707963267948966,
+    "teleport_time": 4.0,
+    "teleport_x": 10.0,
+    "teleport_z": 11.0,
+    "teleport_yaw": 0.0
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0
+  },
+  "noise": {
+    "level": "none",
+    "seed": 20261229
+  },
+  "ui_enabled": true,
+  "write_videos": true
+}

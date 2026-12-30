@@ -1,5 +1,6 @@
 #include "slam/ekf_slam.h"
 #include "slam/types.h"
+#include <Eigen/Eigenvalues>
 #include <iostream>
 #include <iomanip>
 #include <random>
@@ -203,6 +204,16 @@ int main() {
     std::cout << "Est T_mc t: [" << T_mc_est.translation().transpose() << "]^T\n";
     std::cout << "True T_mc t: [" << gt.T_mc_gt.translation().transpose() << "]^T\n";
 
+    const Matrix12 P_final = ekf.getCovariance();
+    const double p_asym = (P_final - P_final.transpose()).cwiseAbs().maxCoeff();
+    Eigen::SelfAdjointEigenSolver<Matrix12> p_eig(
+        0.5 * (P_final + P_final.transpose()));
+    const double p_min_eig = p_eig.eigenvalues().minCoeff();
+    std::cout << "Covariance symmetry err:   " << std::scientific
+              << std::setprecision(3) << p_asym << "\n";
+    std::cout << "Covariance min eigenvalue: " << p_min_eig
+              << std::defaultfloat << "\n";
+
     std::cout << "\nPer-frame camera position errors:\n";
     const auto print = [&](int a, int b) {
         for (int i = a; i < b; ++i) {
@@ -219,9 +230,12 @@ int main() {
     }
 
     std::cout << "\n====================================================\n";
-    std::cout << "  Test complete.\n";
+    const bool psd_ok =
+        std::isfinite(p_min_eig) && p_min_eig >= -1e-8 && p_asym < 1e-9;
+    std::cout << (psd_ok ? "  Test complete. Covariance checks passed.\n"
+                         : "  Test complete. Covariance checks FAILED.\n");
     std::cout << "====================================================\n";
-    return 0;
+    return psd_ok ? 0 : 1;
 }
 
 

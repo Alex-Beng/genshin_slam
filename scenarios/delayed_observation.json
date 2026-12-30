@@ -1,0 +1,26 @@
+{
+  "name": "delayed_observation",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "square",
+    "fps": 15,
+    "duration": 0.0,
+    "speed": 4.0,
+    "side_length": 14.0,
+    "corner_radius": 1.5,
+    "turns": 1.0
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0
+  },
+  "noise": {
+    "level": "light",
+    "seed": 20261229,
+    "timestamp_jitter_ms": 12.0
+  },
+  "minimap_delay": 0.2,
+  "ui_enabled": true,
+  "write_videos": true
+}

@@ -1,0 +1,32 @@
+{
+  "name": "loop",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "square",
+    "fps": 15,
+    "duration": 0.0,
+    "speed": 4.0,
+    "center_x": 0.0,
+    "center_z": 0.0,
+    "side_length": 14.0,
+    "corner_radius": 1.5,
+    "turns": 1.0
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0
+  },
+  "world": {
+    "width_m": 80.0,
+    "depth_m": 80.0,
+    "world_px_per_m": 20.0,
+    "seed": 20261229
+  },
+  "noise": {
+    "level": "none",
+    "seed": 20261229
+  },
+  "ui_enabled": true,
+  "write_videos": true
+}

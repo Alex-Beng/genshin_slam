@@ -1,0 +1,28 @@
+{
+  "name": "repeat_texture",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "square",
+    "fps": 15,
+    "duration": 0.0,
+    "speed": 4.0,
+    "side_length": 14.0,
+    "corner_radius": 1.5,
+    "turns": 1.0
+  },
+  "world": {
+    "repeated_texture": true,
+    "seed": 20261229
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0
+  },
+  "noise": {
+    "level": "none",
+    "seed": 20261229
+  },
+  "ui_enabled": true,
+  "write_videos": true
+}

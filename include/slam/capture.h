@@ -1,7 +1,9 @@
 #ifndef SLAM_CAPTURE_H
 #define SLAM_CAPTURE_H
 
+#include "slam/video_frame.h"
 #include <opencv2/opencv.hpp>
+#include <chrono>
 #include <string>
 
 #ifdef _WIN32
@@ -35,6 +37,9 @@ public:
     // Grab the next frame. Returns false at end-of-stream / on failure.
     virtual bool read(cv::Mat& frame) = 0;
 
+    // Grab the next frame together with a media/steady timestamp and index.
+    virtual bool readFrame(VideoFrame& frame);
+
     // Current frame size (after resize to target_), or empty before first read.
     const cv::Size& size() const { return size_; }
 
@@ -45,9 +50,14 @@ protected:
     Source source_;
     cv::Size size_;
     cv::Size target_;
+    int frame_index_ = 0;
+    std::chrono::steady_clock::time_point start_time_;
 
     // Apply target resize if set.
     bool postprocess(cv::Mat& frame);
+
+    // Timestamp for the frame just returned by read().
+    virtual double frameTimestamp(int frame_index) const;
 };
 
 // Reads frames from a video file (cv::VideoCapture).
@@ -57,6 +67,7 @@ public:
     bool init() override;
     void release() override;
     bool read(cv::Mat& frame) override;
+    bool seek(int frame_index);
 
     int frameCount() const { return frame_count_; }
     double fps() const { return fps_; }
@@ -66,6 +77,10 @@ private:
     cv::VideoCapture cap_;
     int frame_count_ = 0;
     double fps_ = 0.0;
+    double last_timestamp_ = 0.0;
+
+protected:
+    double frameTimestamp(int frame_index) const override;
 };
 
 #ifdef _WIN32

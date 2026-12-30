@@ -1,10 +1,12 @@
 #include "slam/capture.h"
 #include <algorithm>
+#include <cmath>
 #include <cwctype>
 
 namespace slam {
 
-Capture::Capture() : source_(Source::Video) {}
+Capture::Capture()
+    : source_(Source::Video), start_time_(std::chrono::steady_clock::now()) {}
 Capture::~Capture() = default;
 
 bool Capture::postprocess(cv::Mat& frame) {
@@ -15,6 +17,21 @@ bool Capture::postprocess(cv::Mat& frame) {
     }
     size_ = cv::Size(frame.cols, frame.rows);
     return true;
+}
+
+bool Capture::readFrame(VideoFrame& frame) {
+    frame = VideoFrame{};
+    if (!read(frame.image)) return false;
+    frame.frame_index = frame_index_;
+    frame.timestamp = frameTimestamp(frame.frame_index);
+    ++frame_index_;
+    return true;
+}
+
+double Capture::frameTimestamp(int) const {
+    const auto elapsed =
+        std::chrono::steady_clock::now() - start_time_;
+    return std::chrono::duration<double>(elapsed).count();
 }
 
 // ---------------------------------------------------------------------------
@@ -36,12 +53,36 @@ void VideoFileCapture::release() {
     cap_.release();
     frame_count_ = 0;
     fps_ = 0.0;
+    last_timestamp_ = 0.0;
+    frame_index_ = 0;
 }
 
 bool VideoFileCapture::read(cv::Mat& frame) {
     if (!cap_.isOpened()) return false;
     if (!cap_.read(frame)) return false;
+    const double pos_ms = cap_.get(cv::CAP_PROP_POS_MSEC);
+    if (std::isfinite(pos_ms) && pos_ms > 0.0) {
+        last_timestamp_ = pos_ms / 1000.0;
+    } else if (fps_ > 0.0) {
+        last_timestamp_ = (double)frame_index_ / fps_;
+    } else {
+        last_timestamp_ = 0.0;
+    }
     return postprocess(frame);
+}
+
+bool VideoFileCapture::seek(int frame_index) {
+    if (!cap_.isOpened() || frame_index < 0) return false;
+    if (!cap_.set(cv::CAP_PROP_POS_FRAMES, (double)frame_index)) return false;
+    frame_index_ = frame_index;
+    last_timestamp_ = fps_ > 0.0 ? (double)frame_index / fps_ : 0.0;
+    return true;
+}
+
+double VideoFileCapture::frameTimestamp(int frame_index) const {
+    if (last_timestamp_ > 0.0) return last_timestamp_;
+    if (fps_ > 0.0) return (double)frame_index / fps_;
+    return Capture::frameTimestamp(frame_index);
 }
 
 #ifdef _WIN32

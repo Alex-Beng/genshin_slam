@@ -5,34 +5,56 @@
 
 namespace slam {
 
-// Result of minimap inter-frame odometry.
-struct MinimapOdomResult {
-    bool valid = false;    // false when feature matching failed
-    double dx_px = 0.0;    // translation in minimap pixels (x)
-    double dz_px = 0.0;    // translation in minimap pixels (z = image y)
-    double dyaw = 0.0;     // rotation in radians
+struct MinimapSimilarity {
+    bool valid = false;
+    double tx = 0.0;
+    double ty = 0.0;
+    double yaw = 0.0;
+    double scale = 1.0;
+    int matches = 0;
+    int inliers = 0;
+    double confidence = 0.0;
+    cv::Matx23d ref_to_cur = cv::Matx23d::eye();
 };
 
-// Computes minimap inter-frame odometry:
-//  - translation (dx, dz) via ORB feature matching between two minimap images
-//  - rotation dyaw via polar-warped edge analysis (Genshin minimap is a disk)
+// Result of minimap inter-frame odometry.
+struct MinimapOdomResult {
+    bool valid = false;
+    bool translation_valid = false;
+    bool rotation_valid = false;
+    double dx_px = 0.0;
+    double dz_px = 0.0;
+    double dyaw = 0.0;
+    double scale = 1.0;
+    int matches = 0;
+    int inliers = 0;
+    double confidence = 0.0;
+    cv::Matx23d ref_to_cur = cv::Matx23d::eye();
+};
+
 class MinimapOdom {
 public:
     MinimapOdom();
 
-    // Feed the previous minimap image as the new reference.
-    void setReference(const cv::Mat& minimap);
+    void setReference(const cv::Mat& minimap,
+                      const cv::Mat& valid_mask = cv::Mat());
+    void reset();
 
-    // Compute odometry from the reference (prev) to `minimap`.
-    MinimapOdomResult odometry(const cv::Mat& minimap);
+    MinimapOdomResult odometry(const cv::Mat& minimap,
+                               const cv::Mat& valid_mask = cv::Mat());
+
+    bool estimateSimilarity(const cv::Mat& ref, const cv::Mat& cur,
+                            const cv::Mat& ref_mask, const cv::Mat& cur_mask,
+                            MinimapSimilarity& out) const;
 
 private:
     cv::Mat ref_;
+    cv::Mat ref_mask_;
     bool have_ref_ = false;
     cv::Ptr<cv::ORB> orb_;
 
-    bool orbOffset(const cv::Mat& a, const cv::Mat& b, cv::Point2f& offset) const;
-    double rotationAngle(const cv::Mat& minimap, const cv::Mat& ref) const;
+    double rotationAngle(const cv::Mat& minimap, const cv::Mat& ref,
+                         double* response = nullptr) const;
 };
 
 } // namespace slam

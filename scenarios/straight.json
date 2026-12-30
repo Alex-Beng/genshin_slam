@@ -1,0 +1,40 @@
+{
+  "name": "straight",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "straight",
+    "fps": 15,
+    "duration": 4.0,
+    "speed": 4.0,
+    "start_x": -8.0,
+    "start_z": 0.0,
+    "start_yaw": 1.5707963267948966
+  },
+  "camera": {
+    "fx": 800.0,
+    "fy": 800.0,
+    "cx": 640.0,
+    "cy": 360.0,
+    "height_m": 1.6,
+    "back_m": 0.35,
+    "pitch_down_deg": 12.0
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0,
+    "outer_border_px": 4.0
+  },
+  "world": {
+    "width_m": 80.0,
+    "depth_m": 80.0,
+    "world_px_per_m": 20.0,
+    "seed": 20261229
+  },
+  "noise": {
+    "level": "none",
+    "seed": 20261229
+  },
+  "ui_enabled": true,
+  "write_videos": true
+}

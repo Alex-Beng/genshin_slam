@@ -1,0 +1,94 @@
+{
+  "name": "ui_occlusion",
+  "width": 1280,
+  "height": 720,
+  "trajectory": {
+    "kind": "square",
+    "fps": 15,
+    "duration": 0.0,
+    "speed": 4.0,
+    "side_length": 14.0,
+    "corner_radius": 1.5,
+    "turns": 1.0
+  },
+  "minimap": {
+    "mode": "locked",
+    "px_per_m_at_1080p": 4.0
+  },
+  "world": {
+    "seed": 20261229
+  },
+  "noise": {
+    "level": "medium",
+    "seed": 20261229,
+    "occlusion_probability": 0.12,
+    "dynamic_ui_probability": 0.20
+  },
+  "events": [
+    {
+      "type": "quest_text",
+      "description": "UI occlusion test",
+      "start_time": 0.0,
+      "duration": 15.0
+    },
+    {
+      "type": "navigation_marker",
+      "description": "Nav",
+      "start_time": 0.0,
+      "duration": 15.0,
+      "position": [0.0, 1.5, 0.0]
+    },
+    {
+      "type": "teammate_marker",
+      "description": "Teammate A",
+      "start_time": 0.0,
+      "duration": 15.0,
+      "position": [4.0, 1.0, 4.0]
+    },
+    {
+      "type": "teammate_marker",
+      "description": "Teammate B",
+      "start_time": 0.0,
+      "duration": 15.0,
+      "position": [-4.0, 1.0, -4.0]
+    },
+    {
+      "type": "interaction_prompt",
+      "description": "Open chest",
+      "start_time": 1.2,
+      "duration": 0.75
+    },
+    {
+      "type": "interaction_prompt",
+      "description": "Activate mechanism",
+      "start_time": 2.7,
+      "duration": 0.65
+    },
+    {
+      "type": "minimap_occlusion",
+      "description": "dynamic UI occlusion",
+      "start_time": 1.0,
+      "duration": 0.8
+    },
+    {
+      "type": "minimap_occlusion",
+      "description": "dynamic UI occlusion",
+      "start_time": 3.4,
+      "duration": 0.8
+    },
+    {
+      "type": "minimap_occlusion",
+      "description": "dynamic UI occlusion",
+      "start_time": 5.8,
+      "duration": 0.8
+    },
+    {
+      "type": "minimap_occlusion",
+      "description": "dynamic UI occlusion",
+      "start_time": 8.2,
+      "duration": 0.8
+    }
+  ],
+  "ui_enabled": true,
+  "write_videos": true
+}
